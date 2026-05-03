@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Luxury Time & Jewelry Marketplace</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(to right, #f0e6f6, #e0f7fa);
+      color: #333;
+      margin: 0;
+    }
+
+    header {
+      background-color: #2c3e50;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .search-filter-container {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      background: #ecf0f1;
+      padding: 15px;
+    }
+
+    input[type="text"], select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background-color: #3498db;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    .market-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .item-card {
+      background-color: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      padding: 15px;
+      text-align: center;
+    }
+
+    .item-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 5;
+      left: 0; top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.7);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      width: 400px;
+    }
+
+    .message-btn {
+      background: #27ae60;
+      margin-top: 5px;
+    }
+
+    .auction {
+      background-color: #f9ebae;
+      border: 1px dashed #e1b12c;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>⌚ LuxeWatch & Jewel Marketplace</h1>
+  </header>
+
+  <div class="search-filter-container">
+    <input type="text" id="search" placeholder="Search for jewelry or watches...">
+    <select id="type-filter">
+      <option value="">All Types</option>
+      <option value="watch">Watch</option>
+      <option value="ring">Ring</option>
+      <option value="necklace">Necklace</option>
+      <option value="bracelet">Bracelet</option>
+    </select>
+    <input type="number" id="min-price" placeholder="Min Price">
+    <input type="number" id="max-price" placeholder="Max Price">
+    <button onclick="filterItems()">Filter</button>
+    <button onclick="openModal()">Post Listing</button>
+  </div>
+
+  <div class="market-grid" id="marketGrid"></div>
+
+  <!-- Post Listing Modal -->
+  <div class="modal" id="postModal">
+    <div class="modal-content">
+      <h3>Post a New Listing</h3>
+      <input type="text" id="title" placeholder="Title"><br><br>
+      <input type="file" id="image"><br><br>
+      <input type="number" id="price" placeholder="Price"><br><br>
+      <select id="type">
+        <option value="watch">Watch</option>
+        <option value="ring">Ring</option>
+        <option value="necklace">Necklace</option>
+        <option value="bracelet">Bracelet</option>
+      </select><br><br>
+      <select id="saleType">
+        <option value="listing">Regular Listing</option>
+        <option value="auction">Auction/Bid</option>
+      </select><br><br>
+      <textarea id="desc" placeholder="Description" rows="4"></textarea><br><br>
+      <button onclick="addListing()">Post</button>
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    const listings = [
+      { title: "Rolex Submariner", price: 9500, type: "watch", img: "[cdn2.jomashop.com](https://cdn2.jomashop.com/media/catalog/product/r/o/rolex-submariner-black-dial-oystersteel-41mm-men_s-watch-126610ln.jpg)", saleType: "auction" },
+      { title: "Diamond Ring", price: 1200, type: "ring", img: "[cdn.shopify.com](https://cdn.shopify.com/s/files/1/0586/0935/4821/products/DSC_0299_800x.jpg?v=1657738259)", saleType: "listing" },
+    ];
+
+    function renderListings(data) {
+      const grid = document.getElementById("marketGrid");
+      grid.innerHTML = "";
+      data.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "item-card" + (item.saleType === "auction" ? " auction" : "");
+        card.innerHTML = `
+          <img src="${item.img}" alt="${item.title}">
+          <h3>${item.title}</h3>
+          <p>Type: ${item.type}</p>
+          <p>Price: $${item.price}</p>
+          ${item.saleType === "auction" ? "<p>🕒 Auction ongoing</p><button onclick='placeBid()'>Place Bid</button>" : ""}
+          <button class="message-btn" onclick="messageSeller()">Message Seller</button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterItems() {
+      const search = document.getElementById("search").value.toLowerCase();
+      const min = document.getElementById("min-price").value;
+      const max = document.getElementById("max-price").value;
+      const type = document.getElementById("type-filter").value;
+
+      const filtered = listings.filter(item =>
+        (item.title.toLowerCase().includes(search)) &&
+        (!type || item.type === type) &&
+        (!min || item.price >= min) &&
+        (!max || item.price <= max)
+      );
+      renderListings(filtered);
+    }
+
+    function openModal() {
+      document.getElementById("postModal").style.display = "flex";
+    }
+
+    function closeModal() {
+      document.getElementById("postModal").style.display = "none";
+    }
+
+    function addListing() {
+      const title = document.getElementById("title").value;
+      const price = document.getElementById("price").value;
+      const type = document.getElementById("type").value;
+      const saleType = document.getElementById("saleType").value;
+      const imgInput = document.getElementById("image").files[0];
+      const img = imgInput ? URL.createObjectURL(imgInput) : "[via.placeholder.com](https://via.placeholder.com/200)";
+      listings.push({ title, price, type, img, saleType });
+      closeModal();
+      renderListings(listings);
+    }
+
+    function messageSeller() {
+      alert("Messaging feature coming soon – simulate chat with seller.");
+    }
+
+    function placeBid() {
+      const bid = prompt("Enter your bid amount:");
+      if (bid) alert("Bid placed successfully!");
+    }
+
+    renderListings(listings);
+  </script>
+</body>
+</html>
